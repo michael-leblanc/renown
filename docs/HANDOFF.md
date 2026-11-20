@@ -56,7 +56,6 @@ Updated: 2026-11-20
 - **Detail in project docs:** reviews `claude/pr12` to `pr36-review.md`; art `claude/oldscar-cliff.md`, `ground-edge.md`, `desert-tileset.md`, `slice-items.md`, `item-icons.md`, `creator-parts.md`, `camp-props.md`.
 
 ## Next steps
-- [ ] **Next: Michael merges the Godot Skills screen (#61).** Pieces and `skills.json` merged (#60, `node scripts/art/ui/skills_tree.mjs --pieces`). `game/client/screens/skills_screen.gd` + `skills_layout.gd`, shot page `skills_shot.tscn`, 17 tests, `verify.sh` PASS. What is left is for the Console (below). Secrets are designed (Michael, 2026-11-19): in D242.
 - [ ] **Next: NET-005 runs** (started 2026-11-20), then Michael does its two-machine UAT. HUM-001 done 2026-11-20 (art skills point at `game/client/art`; committed on local `main`, which was 23 plan commits ahead of origin, not pushed). Michael still closes CLI-005's PR #37 unmerged. CLI-006 (#73, merged 2026-11-20) moved all code-made art to `game/client/art/made` and `character_data.json` to `scripts/art/`; the test scenes in `prototype/` no longer find it (NET-005 deletes `prototype/`). CLI-007 (Skills motion) started 2026-11-20.
 - [ ] **Look and feel to carry into the game** (all tried in the scene page, `node scripts/art/scene.mjs`, Michael: "it's perfect"; not built in Godot, not planned as tasks; how each is done is in `docs/art-experiments.md`): night light, rain and leaves that land, things getting wet, puddles, open water as one surface with reflections and a soft shore, one current that turns the water wheel. The page is slow on a phone (about 44 frames a second); in Godot these are shaders and particles, not measured yet.
 - [ ] **Finish the client wave on desktop 1** (orchestrator, `docs/plan/ORCHESTRATOR.md`; not while a BookIt wave runs): review and merge CLI-005 (#37), then NET-005. Push the plan's status and QA commits (`docs/plan/log.md` and `qa/` on `main` stop at SIM-002).
@@ -67,6 +66,9 @@ Updated: 2026-11-20
 - [ ] Art: the full-size cliff proofs on desktop 1 (commands in `claude/oldscar-cliff.md`), then merge the branch; then check the green tileset for interior floors, then a jetty and a boat for Dawndoor's shore (B49, B50).
 - [ ] Small fixes from the reviews, none blocking (lists in the review docs). The ones to schedule: a world that has walked or thought is never freed (fix before the fast-forward run, D183); character ids come from `NetServer`, not the world (clash once D15 adds characters); a mixed wall corner draws over a character inside (#36).
 - [ ] Agree which later tasks are critical (Michael merges them). Claude's candidates in `CLAUDE.md`: shared character rules (D4), the save format (D182), what a client is sent once names or stats exist (D176).
+
+## Done recently
+- [x] **Next: Michael merges the Godot Skills screen (#61).** Pieces and `skills.json` merged (#60, `node scripts/art/ui/skills_tree.mjs --pieces`). `game/client/screens/skills_screen.gd` + `skills_layout.gd`, shot page `skills_shot.tscn`, 17 tests, `verify.sh` PASS. What is left is for the Console (below). Secrets are designed (Michael, 2026-11-19): in D242. (2026-11-20)
 
 ## For the Console (suggested tasks; the orchestrator plans them, chats never edit `tasks.yaml`)
 This project's chats do decisions and assets; logic and planning run in Playbook Console (Michael, 2026-11-20).
