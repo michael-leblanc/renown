@@ -1227,7 +1227,7 @@
 - id: CLI-012
   title: The talk window drawn in Godot from talk.json
   repo: .
-  status: todo
+  status: in_progress
   size: M
   critical: false
   depends_on: []
