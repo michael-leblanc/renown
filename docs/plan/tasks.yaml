@@ -999,7 +999,7 @@
 - id: SIM-014
   title: The world turns into plain data and back, and steps on exactly as before
   repo: .
-  status: pr_open
+  status: done
   size: M
   critical: false
   depends_on: []
