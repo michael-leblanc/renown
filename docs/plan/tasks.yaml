@@ -781,7 +781,7 @@
 - id: NET-005
   title: Prove that two players each see the other only while in sight, and ship the start scripts with the test page
   repo: .
-  status: pr_open
+  status: done
   size: M
   critical: false
   depends_on: [NET-004, CLI-004, HUM-001]
