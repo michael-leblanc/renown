@@ -1200,7 +1200,7 @@
 - id: CLI-011
   title: The shop window drawn in Godot from shop.json
   repo: .
-  status: in_progress
+  status: qa
   size: M
   critical: false
   depends_on: []
