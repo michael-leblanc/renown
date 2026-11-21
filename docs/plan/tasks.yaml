@@ -881,7 +881,7 @@
 - id: CLI-007
   title: The Skills screen moves the way the agreed page does
   repo: .
-  status: pr_open
+  status: done
   size: M
   critical: false
   depends_on: [CLI-006]
