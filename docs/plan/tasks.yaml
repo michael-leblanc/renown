@@ -962,3 +962,288 @@
     - Given the shot page with -- --panel join and -- --panel settings, when taken, then each matches the drafts from node scripts/art/ui/main_menu.mjs --panel join|settings
   notes: Pieces and panels are in menu.json (#63); panel stays Host game's so main_menu.gd keeps reading it. Host game stays unwired ("Host game" comes after the slice, D198). Reuse the connect screen's code (CLI-001) for the connection and the player id file (D216); the old connect screen goes once nothing needs it. Every default (volumes, window mode, motion) is a setting in game/data/client.json (D175); the user's choices live under user://, never in game/data/. Waits for NET-005, whose UAT page uses the connect screen, and for CLI-007, which adds the reduced-motion flag.
   uat: true
+
+# ---- Wave 4: saving and random birth (planned 2026-11-20) ----
+# D231's order after the client wave: saving, then random birth. Combat and the
+# land generator are not planned yet. D27 - every feature that adds state saves it,
+# so the snapshot (SIM-014) comes first and each birth task adds its fields to it.
+# The format inside the save files is open (D182): HUM-002 asks Michael; only
+# NET-007 waits on it. Not planned, blocked on open questions: starting gear per
+# background (D152), an Oldscar newcomer's race (D82), rebirth (needs death, combat),
+# the character screen in the game (its size on a 1152 by 648 window is open).
+# uat is false on every task here - the console rejects a branch that writes
+# docs/plan/uat/; the orchestrator writes the wave's UAT page (a server restart, a
+# random birth) into docs/plan/uat/wave-<n>.md at the wave's end.
+# Critical: not decided - D182 (save format) and D176 (what a client is sent) are
+# candidates in CLAUDE.md; NET-007 and NET-008 are the tasks they would cover.
+
+- id: HUM-002
+  title: Choose the format inside the two world files
+  repo: .
+  status: needs_human
+  size: S
+  critical: false
+  depends_on: []
+  touches: []
+  spec: [D27, D182]
+  ask: "What format should the server write inside the world's two save files?"
+  why: "NET-007 (the server saves its world and starts from it) needs it; the folder, safe writes and backups (NET-006) do not"
+  options: ["JSON text, readable and easy to compare by hand (recommended)", "Godot's binary format, smaller and faster to read", "JSON for the land, binary for the living state"]
+  effort: "1 min, anywhere"
+  kind: decision
+  decision: D182
+  uat: false
+
+- id: SIM-014
+  title: The world turns into plain data and back, and steps on exactly as before
+  repo: .
+  status: todo
+  size: M
+  critical: false
+  depends_on: []
+  touches:
+    - game/sim/snapshot.gd
+    - game/sim/sim.gd
+    - game/sim/world.gd
+    - game/sim/npc_brain.gd
+    - game/test/sim/test_snapshot.gd
+  spec: [D4, D27, D180, D182, docs/architecture/layout.md]
+  acceptance:
+    - "Given the stand-in world, when it is turned into data, then there are two plain dictionaries, the land (size, ground, props, places, walls and doors as built) and the living state (characters with id, position and look, which doors are open, the id counter, the tick and the generator's state), with no object or Node in either"
+    - "Given that data turned back into a world, when it is compared with the original, then every tile, door and character matches"
+    - "Given a world saved after 100 ticks and loaded, when both step 200 more ticks, then their state hashes are equal"
+    - "Given an NPC with the stand-in brain, when the world is saved and loaded, then the loaded character has the same brain again, and a character with no brain still has none"
+    - "Given a character walking when the world is saved, when it is loaded, then it stands on the tile it had reached and the walk is dropped"
+    - "Given living-state data that names an unknown character field or a tile outside the land, when it is loaded, then the load fails with a message naming it and no world is returned"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "Plain data only, no file is written here (NET-006 and NET-007 do that). The land and the living state are separate because the land is written once (D182). One character model (D4) - a player's character and an NPC are saved the same way; the brain is recorded as its kind, re-attached on load. Keep the generator's state so the same seed gives the same world after a load."
+  uat: false
+
+- id: SIM-015
+  title: Every character has four stats, rolled four dice drop the lowest plus its race's bonus
+  repo: .
+  status: todo
+  size: S
+  critical: false
+  depends_on: [SIM-014]
+  touches:
+    - game/sim/character.gd
+    - game/sim/birth.gd
+    - game/sim/snapshot.gd
+    - game/data/birth.json
+    - game/test/sim/test_birth.gd
+    - game/test/sim/test_snapshot.gd
+  spec: [D4, D19, D153, D154, D155, D160, D175]
+  acceptance:
+    - "Given a generator, when a stat is rolled 10000 times, then every value is between 3 and 18 and the average is between 12.0 and 12.5"
+    - "Given an orc, when it is born, then its Strength is its roll plus 2; a goblin's Intellect is its roll plus 2"
+    - "Given a human, when it is born 1000 times, then each time exactly two different stats get plus 1, and each stat is picked at least once"
+    - "Given any race, when it is born, then no stat is above 20"
+    - "Given a stat, when its bonus is asked for, then 6 gives -2, 10 gives 0, 12 gives 1, 18 gives 4 and 20 gives 5"
+    - "Given the same seed, when two worlds each give birth to 10 characters, then their stats are the same"
+    - "Given a newborn, when it is read, then it has an empty list of talents"
+    - "Given a world with newborns, when it is saved and loaded through the snapshot, then every stat and the talents come back unchanged"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "Dice count, dice kept, race bonuses, the cap of 20 and the bonus step are settings in game/data/birth.json (D175). Rolls only from the generator handed in, never the global one. Nothing gives birth in play yet (SIM-017 does). No race odds here - looks.gd already rolls the race."
+  uat: false
+
+- id: SIM-016
+  title: A newborn's background is rolled by weight and sets its starting skills
+  repo: .
+  status: todo
+  size: S
+  critical: false
+  depends_on: [SIM-015]
+  touches:
+    - game/sim/character.gd
+    - game/sim/birth.gd
+    - game/sim/snapshot.gd
+    - game/data/birth.json
+    - game/test/sim/test_birth.gd
+    - game/test/sim/test_snapshot.gd
+  spec: [D4, D24, D151, D152, D157, D158, D166, D175]
+  acceptance:
+    - "Given birth.json, when it is read, then it holds the 7 backgrounds as rows (name, starting skills, weight, starting coins, starting gear) - Soldier, Hunter, Woodcutter, Herder, Labourer, Brawler, Well-woken - and the 8 skills Swords, Axes, Maces, Spears, Bows, Unarmed, Shield, Dodge"
+    - "Given 10000 births, when the backgrounds are counted, then each share is within 1.5 points of 20, 20, 20, 20, 8, 8 and 4 percent"
+    - "Given a newborn Soldier, when its skills are read, then Swords and Shield are 30 and the other six are 0, and the same holds for every background's own skills"
+    - "Given a background row with a skill name not in the skill list, when the data is loaded, then it fails with a message naming it"
+    - "Given the finished birth, when it is read, then the character has its background's name, all 8 skills, and its stats from SIM-015"
+    - "Given a world with newborns, when it is saved and loaded through the snapshot, then the background and every skill come back unchanged"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "Noble is Well-woken (D158). Starting gear is not chosen (D152) - the gear field is an empty list on every row and coins are 0 until Michael picks them; no item is created. The 30 is a setting on each row (D166). No rule in code names a background (D152). Same rows for NPCs and players (D4)."
+  uat: false
+
+- id: SIM-017
+  title: Every character in the stand-in world wakes through the same random birth
+  repo: .
+  status: todo
+  size: M
+  critical: false
+  depends_on: [SIM-016]
+  touches:
+    - game/sim/stand_in_world.gd
+    - game/sim/birth.gd
+    - game/server/players.gd
+    - game/server/net_server.gd
+    - game/tools/measure.gd
+    - game/test/sim/test_stand_in_world.gd
+    - game/test/server/test_players.gd
+    - game/test/server/test_net_server.gd
+  spec: [D3, D4, D70, D71, D154, D156, D166, D180]
+  acceptance:
+    - "Given the stand-in world built from a seed, when its 32 NPCs are read, then each has a race, stats, a background and skills from the birth, and its look's race is the birth's race"
+    - "Given a new player joining, when its character is made, then it goes through the same birth call as an NPC, with no player-only branch"
+    - "Given a player who returns within 30 seconds, when it is given its character back, then it is not born again"
+    - "Given the same seed, when the stand-in world is built twice, then every NPC's birth is the same"
+    - "Given the 32-NPC measurement, when tools/measure.gd runs, then it still runs, and its state hash changes only because births now draw from the generator (write the new hash in the task's report)"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "One character model (D4) - one birth function for everyone. Race odds stay in looks.json (D156); an NPC newcomer's race following its town (D82) waits for towns. Outfit stays the stand-in one: background gear is not chosen (D152). Nothing is sent to the client here (NET-008)."
+  uat: false
+
+- id: NET-006
+  title: A world folder is written safely, keeping the last ten saves as backups
+  repo: .
+  status: todo
+  size: S
+  critical: false
+  depends_on: []
+  touches:
+    - game/server/world_folder.gd
+    - game/data/settings.json
+    - game/test/server/test_world_folder.gd
+  spec: [D173, D175, D182]
+  acceptance:
+    - "Given an empty folder, when the land and the living state are written as text, then the folder holds two files, one for each"
+    - "Given a living-state file already there, when a new one is written, then it is written beside the old one and swapped in, so a reader never sees half a file"
+    - "Given a write that stopped before the swap (a leftover temporary file), when the folder is read, then the last whole file is read and the leftover is ignored"
+    - "Given 12 writes of the living state, when the folder is listed, then the newest file and 10 backups are there, the oldest gone"
+    - "Given a land file already there, when the land is written again, then it is refused, because the land is written once"
+    - "Given the folder copied elsewhere, when it is read there, then it reads the same, with no path from the first machine inside"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "Takes and gives text, so it works whatever HUM-002 picks. The number of backups (10) and the save interval (120 seconds) are settings in game/data/settings.json (D175); the interval is used by NET-007. Lives in game/server/, not game/sim/ - files are not plain world data (D180). Tests use a temp folder under user://, never a real world."
+  uat: false
+
+- id: NET-007
+  title: The server saves its world every two minutes and on shutdown, and starts from the saved world
+  repo: .
+  status: todo
+  size: M
+  critical: false
+  depends_on: [HUM-002, NET-006, SIM-017]
+  touches:
+    - game/server/server_main.gd
+    - game/server/net_server.gd
+    - game/server/world_folder.gd
+    - game/server/save_format.gd
+    - game/data/settings.json
+    - scripts/server.sh
+    - scripts/README.md
+    - game/test/server/test_saving.gd
+  spec: [D27, D49, D173, D174, D182, D216, docs/architecture/layout.md]
+  acceptance:
+    - "Given scripts/server.sh with --world=FOLDER and an empty folder, when it starts, then it builds the stand-in world from the seed and writes the land and the living state there"
+    - "Given that folder, when the server is stopped and started again, then it loads the world from the folder instead of building one, and the loaded world's state hash equals the one saved"
+    - "Given a running server, when the save interval passes, then the living state is written again, and the land is not"
+    - "Given a server asked to quit, when it stops, then it writes the living state first"
+    - "Given each save file, when it is read, then it carries a version number, and a file with a higher version than this game knows is refused with a message instead of loaded"
+    - "Given a player in the world at shutdown, when the server starts again, then that player is treated as having left at that moment (NET-004's 30 seconds)"
+    - "Given every character's birth (stats, background, skills), when the world is saved and loaded, then it is the same after the load"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS and scripts/README.md gives the --world command"
+  notes: "The format inside the files is HUM-002's answer (D182); save_format.gd turns SIM-014's dictionaries into that format and back. The interval is a setting (120 seconds); whether 2 minutes is too long when a crash can undo a death is open (D182) - don't change it. Without --world the server behaves as before (no saving), so the tests and NET-005's start command keep working. D182 is a critical candidate - ask Michael before treating it as non-critical."
+  uat: false
+
+- id: NET-008
+  title: Your own client is sent your character's stats, skills and background, and nobody else's
+  repo: .
+  status: todo
+  size: M
+  critical: false
+  depends_on: [SIM-017, CLI-009]
+  touches:
+    - game/server/view.gd
+    - game/net/messages.gd
+    - game/client/connect
+    - game/test/server/test_view.gd
+    - game/test/net/test_own_sheet.gd
+  spec: [D21, D28, D125, D131, D176, D215]
+  acceptance:
+    - "Given a welcomed client, when the welcome arrives, then it holds its own character's race, stats, background and skills as exact numbers"
+    - "Given another character in sight, when the per-tick view is sent, then it holds that character's position and look only, never its stats, skills or background"
+    - "Given the messages sent to one client over 60 seconds with 32 NPCs, when they are searched, then no other character's stats, skills or background appear anywhere"
+    - "Given a client, when the server's world is read after it joins, then the client holds its own sheet as the server sent it"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "Your own sheet shows exact numbers (D125); everyone else's true stats stay on the server (D21, D28, D176). The sheet is only held here, not drawn - the character screen opens from the game in a later task once its size on screen is settled. D176 is a critical candidate. Waits for CLI-009 because both change game/client/connect."
+  uat: false
+
+- id: CLI-010
+  title: A click on the ground plays the move spot there once
+  repo: .
+  status: todo
+  size: S
+  critical: false
+  depends_on: []
+  touches:
+    - game/client/play
+    - game/test/client/test_play.gd
+  spec: [D16, D175, docs/art-experiments.md]
+  acceptance:
+    - "Given a click on a free tile, when it is handled, then the strip Move Spot A1 plays once on that tile's centre, at the frames and speed in anim.json, and is gone after its last frame"
+    - "Given a second click before the first spot ends, when it is handled, then the first spot goes and a new one plays on the new tile"
+    - "Given a click outside the map, when it is handled, then no spot plays"
+    - "Given a character standing on the clicked tile, when the spot plays, then it is drawn under the character, not over it"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "The strip is in game/client/art/made/anim/ (moved by CLI-006), its frames and rate in anim.json - read them there, write no number in code (D175). The spot shows the click only; the character still moves only when the server's view says so."
+  uat: false
+
+- id: CLI-011
+  title: The shop window drawn in Godot from shop.json
+  repo: .
+  status: todo
+  size: M
+  critical: false
+  depends_on: []
+  touches:
+    - game/client/screens/shop_window.gd
+    - game/client/screens/shop_layout.gd
+    - game/client/screens/shop_shot.gd
+    - game/client/screens/shop_shot.tscn
+    - game/test/client/test_shop_window.gd
+  spec: [D64, D123, D143, D144, D145, D176, D248, scripts/art/ui/shop_window.mjs]
+  acceptance:
+    - "Given shop.json and its pieces in game/client/art/made/ui/shop, when the screen shows a state, then it draws the shopkeeper's face and line, the shop's items with their counts, and your pack"
+    - "Given the shot page, when it is taken, then it matches the draft from node scripts/art/ui/shop_window.mjs within the few pixels the loot window allows"
+    - "Given a click on a shop item, when it is handled, then bought(item, 1) is emitted and nothing changes on screen until a new state is shown"
+    - "Given a right-click on a shop item, when it is handled, then the menu shows Value and Buy 1, 5, 10 and X; on a pack item Sell 1, 5, 10 and X; on coins no Sell"
+    - "Given X picked, when a number is typed and confirmed, then bought or sold is emitted with that number"
+    - "Given a state with a refusal, when it is shown, then the window says why (short of coins, not buying that now)"
+    - "Given a state where an item ran out, when it is shown, then it is greyed with 0; an item just got shows Slot New's flash and the coins Coin Pop with the amount"
+    - "Given Close or Esc, when pressed, then closed is emitted"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "Same shape as loot_window.gd (#55) and body_loot.gd - read them first. Not wired to the game - no shopkeeper exists yet; the server decides every price, count and refusal (D143 to D145), the window only shows the state it is given (D176). Words and timings from shop.json."
+  uat: false
+
+- id: CLI-012
+  title: The talk window drawn in Godot from talk.json
+  repo: .
+  status: todo
+  size: M
+  critical: false
+  depends_on: []
+  touches:
+    - game/client/screens/talk_window.gd
+    - game/client/screens/talk_layout.gd
+    - game/client/screens/talk_shot.gd
+    - game/client/screens/talk_shot.tscn
+    - game/test/client/test_talk_window.gd
+  spec: [D23, D29, D31, D126, D127, D128, D176, scripts/art/ui/talk_window.mjs]
+  acceptance:
+    - "Given talk.json and its pieces in game/client/art/made/ui/talk, when the screen shows a line, then a box in the bottom left draws the speaker's head and name on the left, or yours on the right when you speak"
+    - "Given a speaker whose name you were not told, when the line shows, then it shows what you see of them instead of a name, and you are named You"
+    - "Given the shot page, when it is taken for each of the 4 drafts, then each matches the draft from node scripts/art/ui/talk_window.mjs"
+    - "Given a click on the box or Space, when it is handled, then next is emitted"
+    - "Given Select an option with replies in the state, when one is clicked or its number 1 to 5 pressed, then picked(n) is emitted"
+    - "Given Tell me more about this person, when it shows, then it lists the people in the state given, and nothing else"
+    - "Given Esc, when pressed, then closed is emitted"
+    - "Given the finished task, when scripts/verify.sh runs, then it prints PASS"
+  notes: "Same shape as loot_window.gd (#55). Not wired to the game - nobody talks yet (D23). The window shows only the state it is given; names come only from what you were told (D29, D31), the people list only from your own knowledge (D127, D128, D176). How talking is opened (a key or a click) is not decided."
+  uat: false
