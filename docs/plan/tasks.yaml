@@ -949,6 +949,7 @@
     - game/data/client.json
     - game/test/client/test_main_menu.gd
     - game/test/client/test_net_client.gd
+    - game/test/client/test_client_rules.gd
     - scripts/play.sh
   spec: [D175, D197, D199, D250, D216, docs/architecture/layout.md]
   acceptance:
@@ -960,7 +961,8 @@
     - Given a setting changed and the game restarted, when Settings opens, then the change is still there, read from a user settings file under user://, and the last address joined too
     - Given Done or Esc, when pressed, then the panel closes
     - Given the shot page with -- --panel join and -- --panel settings, when taken, then each matches the drafts from node scripts/art/ui/main_menu.mjs --panel join|settings
-  notes: Pieces and panels are in menu.json (#63); panel stays Host game's so main_menu.gd keeps reading it. Host game stays unwired ("Host game" comes after the slice, D198). Reuse the connect screen's code (CLI-001) for the connection and the player id file (D216); the old connect screen goes once nothing needs it. Every default (volumes, window mode, motion) is a setting in game/data/client.json (D175); the user's choices live under user://, never in game/data/. Waits for NET-005, whose UAT page uses the connect screen, and for CLI-007, which adds the reduced-motion flag.
+    - Given the branch, when its diff against main is read, then nothing under docs/plan/ has changed (docs/plan/uat/CLI-009.md is removed in a new commit, no force push)
+  notes: The UAT page is already written, in docs/plan/uat/wave-20.md (the orchestrator copied it from the first attempt, because the console rejects a branch that changes docs/plan/) - don't write docs/plan/uat/CLI-009.md; if a step no longer matches, say so in the report. Pieces and panels are in menu.json (#63); panel stays Host game's so main_menu.gd keeps reading it. Host game stays unwired ("Host game" comes after the slice, D198). Reuse the connect screen's code (CLI-001) for the connection and the player id file (D216); the old connect screen goes once nothing needs it. Every default (volumes, window mode, motion) is a setting in game/data/client.json (D175); the user's choices live under user://, never in game/data/. Waits for NET-005, whose UAT page uses the connect screen, and for CLI-007, which adds the reduced-motion flag.
   uat: true
 
 # ---- Wave 4: saving and random birth (planned 2026-11-20) ----
@@ -1198,7 +1200,7 @@
 - id: CLI-011
   title: The shop window drawn in Godot from shop.json
   repo: .
-  status: todo
+  status: in_progress
   size: M
   critical: false
   depends_on: []
