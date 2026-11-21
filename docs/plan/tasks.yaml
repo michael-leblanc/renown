@@ -1024,7 +1024,7 @@
 - id: SIM-015
   title: Every character has four stats, rolled four dice drop the lowest plus its race's bonus
   repo: .
-  status: in_progress
+  status: qa
   size: S
   critical: false
   depends_on: [SIM-014]
