@@ -1180,7 +1180,7 @@
 - id: CLI-010
   title: A click on the ground plays the move spot there once
   repo: .
-  status: pr_open
+  status: done
   size: S
   critical: false
   depends_on: []
