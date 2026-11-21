@@ -934,7 +934,7 @@
 - id: CLI-009
   title: The game opens on the main menu, with working Join game and Settings panels
   repo: .
-  status: qa
+  status: pr_open
   size: L
   critical: false
   depends_on: [NET-005, CLI-007]
