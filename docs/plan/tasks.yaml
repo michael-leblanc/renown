@@ -1078,7 +1078,7 @@
 - id: SIM-017
   title: Every character in the stand-in world wakes through the same random birth
   repo: .
-  status: qa
+  status: pr_open
   size: M
   critical: false
   depends_on: [SIM-016]
