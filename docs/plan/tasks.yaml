@@ -1052,7 +1052,7 @@
 - id: SIM-016
   title: A newborn's background is rolled by weight and sets its starting skills
   repo: .
-  status: in_progress
+  status: qa
   size: S
   critical: false
   depends_on: [SIM-015]
