@@ -19,14 +19,17 @@ Don't explore the rest of the repo. If you need something else, say so in your r
 1. Write tests first, from the task's acceptance criteria. One test per criterion, named after it.
 2. Run them. **They must fail** (red). If they pass already, the test proves nothing: fix the test.
 3. Implement until they pass.
-4. Run `scripts/verify.sh`. It must print `PASS`.
+4. While working, run only the tests of the files you touch. Then run `scripts/verify.sh` once; it must print `PASS`.
+   - **Never run the full verify more than twice in one pass.** Read its failure list instead of re-running it.
+   - A failure in a test your diff doesn't touch: run that one test alone once. If it fails alone too, or fails the same way on `main`, it isn't yours: report `verify: FAIL` with `notes: pre-existing: <test>` and stop.
 5. If the task has `uat: true`: write `docs/plan/uat/<id>.md` from `docs/plan/templates/uat.md`.
+   If the task has `design: true`: build the UI to the designer's spec (`docs/plan/design/<id>.md`) and mockup; where they disagree with the task card, the card wins: say so in `notes`.
 6. Commit on branch `task/<id>`: `<id>: <task title>`. Don't push, don't merge, don't remove the worktree.
 
 ## Rules
 - Only edit paths in `touches`.
   - Build/config file outside it: OK, list it under `notes`.
-  - App code outside it: stop, report `blocked`.
+  - App code outside it: don't edit it. If the task can't be done without it, report `status: blocked` with `notes: needs <paths> outside touches`; the orchestrator widens `touches` and retries (no person needed).
 - Use the tools already in the repo. Never add a dependency without asking.
 - Fix requested from `docs/plan/qa/<id>.md`? Fix only those issues, then re-run steps 2–6.
 - Never read or touch `.env` files.

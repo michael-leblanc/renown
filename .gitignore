@@ -33,3 +33,5 @@ prototype/.godot/
 
 # Godot import cache, rebuilt by scripts/verify.sh
 game/.godot/
+
+docs/plan/shots/

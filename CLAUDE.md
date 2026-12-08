@@ -54,7 +54,7 @@ A small self-hosted multiplayer isometric roleplay sandbox: friends share one wo
 - One task = one reviewable claim. Agents read `node scripts/plan.mjs show <id>`, nothing more by default.
 - Implementers edit only the task's `touches`.
   - Build/config file outside `touches`: OK if listed in the report.
-  - App code outside `touches`: stop and ask.
+  - App code outside `touches`: don't edit it; report `blocked` with the paths. The orchestrator widens `touches` and retries by itself.
 - Tasks that add packages run one at a time, each from an up-to-date `main` (lockfile conflicts).
 
 ## Git
