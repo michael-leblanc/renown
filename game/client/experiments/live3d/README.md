@@ -29,6 +29,6 @@ scripts/godot.sh --path game res://client/experiments/live3d/live3d_test.tscn --
 `--frames=<dir> --length=N` with `--fixed-fps 30` saves the frames as PNGs.
 
 ## Known limits
-- Tones come from light (and a little darker toward the feet), not from the sprites' depth bands: close, not equal.
+- Metal (PZ_* zones) takes the sprites' zfinish finish live: a form light from the smoothed depth (depth_lines.gdshader; `form_depth` 0.5 = the sprites' depth reads half as steep), banded by zone with zfinish's cuts and lifts (finish.gdshader; `form_gain` 1.3, `form_lift` 0.04 match the sprites' tone shares within ~5%), plate lines, upper rim, helm slit, and depth steps found zfinish's way (beyond the local slope, figure pixels only). Not ported: line_min / patch speck cleanup. Other parts are still lit by the lamps.
 - One SubViewport per character. For crowds, the next step is one shared viewport (an atlas) rendered once a frame.
 - Sorting against a house uses its footprint (in front if past its near edge); the game needs the same for sprites.

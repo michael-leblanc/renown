@@ -18,7 +18,7 @@ static var _parts: Array = [] # [part name, ramp, shift, lowest, highest]: a par
 static var _finish: ShaderMaterial = null
 
 
-func setup(s: Dictionary, model: PackedScene) -> void:
+func setup(s: Dictionary, model: PackedScene, height_px := 96.0) -> void:
 	settings = s
 	if _parts.is_empty():
 		_parts = parts_of(s)
@@ -88,7 +88,14 @@ func setup(s: Dictionary, model: PackedScene) -> void:
 	lines.extra_cull_margin = 1000.0
 	var lm := ShaderMaterial.new()
 	lm.shader = load("res://client/experiments/live3d/depth_lines.gdshader")
-	lm.set_shader_parameter("line_depth", s.get("line_depth", 0.04))
+	lm.set_shader_parameter("line_depth", s.get("line_depth", 0.014))
+	var form := PackedFloat32Array()
+	form.resize(64)
+	for p in mini(_parts.size(), 64):
+		form[p] = 1.0 if zone_of(_parts[p][0]) >= 0 else 0.0
+	lm.set_shader_parameter("form_part", form)
+	lm.set_shader_parameter("foot_y", ground.y)
+	lm.set_shader_parameter("height_px", height_px)
 	lines.material_override = lm
 	viewport.add_child(lines)
 
@@ -152,6 +159,17 @@ static func parts_of(s: Dictionary) -> Array:
 			for mark in m.marks:
 				out.append(["%s:%s" % [name, mark], m.marks[mark][1], 0, 0, 9])
 	return out
+
+
+const ZONES := ["Slit", "Mail", "Belt", "Alt", "Plate", "Cap", "Trim"]
+
+
+## A part's zone of the plate suit (PZ_Cap is Cap), -1 for none; a belt is drawn as a cap (a steel band, as the sprites').
+static func zone_of(part: String) -> int:
+	if not part.begins_with("PZ_"):
+		return -1
+	var z := ZONES.find(part.substr(3))
+	return ZONES.find("Cap") if z == ZONES.find("Belt") else z
 
 
 static func _id(key: String) -> int:
@@ -267,6 +285,12 @@ static func _finish_material(s: Dictionary, size: Vector2i, ground: Vector2) -> 
 	_finish.set_shader_parameter("ramp_info", ramp_info)
 	_finish.set_shader_parameter("ramp_cuts", ramp_cuts)
 	_finish.set_shader_parameter("part_info", part_info)
+	var zones := PackedFloat32Array()
+	zones.resize(64)
+	zones.fill(-1.0)
+	for p in mini(_parts.size(), 64):
+		zones[p] = zone_of(_parts[p][0])
+	_finish.set_shader_parameter("part_zone", zones)
 	_finish.set_shader_parameter("outline", Color(s.outline))
 	_finish.set_shader_parameter("foot_uv", ground / Vector2(size))
 	_finish.set_shader_parameter("shadow_alpha", Vector2(s.shadow_alpha[0], s.shadow_alpha[1]))

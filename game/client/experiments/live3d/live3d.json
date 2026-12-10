@@ -345,7 +345,7 @@
 			0
 		],
 		"PZ_Belt": [
-			"dark_iron",
+			"steel",
 			0,
 			0,
 			9
@@ -548,5 +548,11 @@
 		"Held": 7
 	},
 	"line_depth": 0.014,
-	"_line_depth": "tiles: a pixel of the figure whose neighbour is nearer by more than this gets a line in the outline colour (where plates and limbs overlap)"
+	"_line_depth": "tiles: a pixel of the figure whose neighbour is nearer by more than this gets a line in the outline colour (where plates and limbs overlap)",
+	"heights": {
+		"human": 96,
+		"goblin": 48,
+		"orc": 110
+	},
+	"_heights": "each race's height in pixels (wardrobe.json height_px), for where the form light falls off toward the feet"
 }

@@ -7,6 +7,15 @@ render_mode unshaded;
 
 uniform sampler2D ramps : filter_nearest; // one ramp a row, its tones left to right
 uniform vec4 part_info[64]; // per part: ramp row, tone shift, lowest tone, highest tone
+// the sprites' metal finish (zfinish.py with characters/plate/quality's settings), for parts that are a zone of a plate
+// suit: zone (-1 none; 0 slit, 1 mail, 2 belt, 3 alt, 4 plate, 5 cap, 6 trim: a later zone lies on an earlier one)
+uniform float part_zone[64];
+const float ZONE_LIFT[7] = float[](0.0, -0.2, 0.07, -0.07, 0.0, 0.07, 0.10);
+uniform vec4 form_cuts = vec4(0.12, 0.36, 0.55, 0.74);
+uniform float form_cut5 = 0.87;
+uniform float form_lift = 0.04; // the live form light reads darker and flatter than the sprites: lift it
+uniform float form_gain = 1.3; // and spread it around 0.45
+uniform vec4 step_colour : source_color = vec4(0.208, 0.243, 0.286, 1.0); // a depth step: steel's darkest
 uniform vec4 ramp_info[32]; // per ramp: tones
 uniform vec4 ramp_cuts[64]; // per ramp, two in a row: the light at which each next tone starts (8 at most; unused 99)
 uniform vec4 outline : source_color = vec4(0.149, 0.145, 0.129, 1.0);
@@ -35,6 +44,18 @@ float piece_of(vec4 c) {
 	return floor((c.b - 0.15) / 0.1 + 0.05);
 }
 
+int id_of(vec4 c) {
+	return clamp(int(round((c.r - 0.15) * 75.0)), 0, 63);
+}
+
+float zone_of(vec4 c) {
+	return (c.r > 0.1 && c.r < 0.995) ? part_zone[id_of(c)] : -1.0;
+}
+
+bool plate(float z) {
+	return z >= 3.0 && z <= 5.0;
+}
+
 float depth_of(vec4 c) {
 	return (c.b - 0.15) - piece_of(c) * 0.1;
 }
@@ -52,19 +73,47 @@ void fragment() {
 	vec4 c = raw(TEXTURE, UV);
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	if (body(c)) {
-		if (c.r > 0.995 || piece_lines && (nearer(raw(TEXTURE, UV + vec2(px.x, 0.0)), c) || nearer(raw(TEXTURE, UV - vec2(px.x, 0.0)), c)
+		if (c.r > 0.995) {
+			COLOR = step_colour;
+		} else if (piece_lines && (nearer(raw(TEXTURE, UV + vec2(px.x, 0.0)), c) || nearer(raw(TEXTURE, UV - vec2(px.x, 0.0)), c)
 				|| nearer(raw(TEXTURE, UV + vec2(0.0, px.y)), c) || nearer(raw(TEXTURE, UV - vec2(0.0, px.y)), c))) {
 			COLOR = outline;
 		} else {
-			int id = int(round((c.r - 0.15) * 75.0));
-			vec4 p = part_info[clamp(id, 0, 63)];
+			int id = id_of(c);
+			vec4 p = part_info[id];
 			vec4 r = ramp_info[int(p.x)];
-			float lit = c.g / 0.5 * mix(ground_dark.x, 1.0, clamp((foot_uv.y - UV.y) / px.y / ground_dark.y, 0.0, 1.0));
 			int row = int(p.x);
-			vec4 a = ramp_cuts[row * 2];
-			vec4 b = ramp_cuts[row * 2 + 1];
-			float t = dot(step(a, vec4(lit)), vec4(1.0)) + dot(step(b, vec4(lit)), vec4(1.0));
-			float tone = clamp(t + p.y, p.z, min(p.w, r.x - 1.0));
+			float zone = part_zone[id];
+			float tone;
+			if (zone >= 0.0) {
+				// the sprites' metal finish: the form light in clean bands, by zone, lines where plates meet, a lighter upper rim
+				float v = ((c.g - 0.15) / 0.8 - 0.45) * form_gain + 0.45 + ZONE_LIFT[int(zone)] + form_lift;
+				tone = dot(step(form_cuts, vec4(v)), vec4(1.0)) + step(form_cut5, v);
+				if (plate(zone)) tone = max(tone, 1.0);
+				if (zone == 6.0) tone = max(tone, 2.0);
+				if (zone == 1.0) tone = clamp(tone, 1.0, 2.0);
+				if (zone == 0.0) tone = 0.0;
+				vec4 up = raw(TEXTURE, UV - vec2(0.0, px.y));
+				float pc = piece_of(c);
+				bool line = false;
+				bool rim = false;
+				vec4 ns[4] = vec4[](raw(TEXTURE, UV + vec2(px.x, 0.0)), raw(TEXTURE, UV - vec2(px.x, 0.0)), raw(TEXTURE, UV + vec2(0.0, px.y)), up);
+				for (int k = 0; k < 4; k++) {
+					float nz = zone_of(ns[k]);
+					if (plate(zone) && plate(nz) && piece_of(ns[k]) == pc && nz > zone) line = true;
+				}
+				float uz = zone_of(up);
+				if (plate(zone) && plate(uz) && piece_of(up) == pc && uz < zone) rim = true;
+				if (zone == 3.0 && pc == 6.0 && uz != 3.0) tone = 0.0; // a helm's eye slit: the top edge of its visor plate
+				if (rim && !line) tone = min(tone + 1.0, r.x - 1.0);
+				if (line) tone = 0.0;
+			} else {
+				float lit = c.g / 0.5 * mix(ground_dark.x, 1.0, clamp((foot_uv.y - UV.y) / px.y / ground_dark.y, 0.0, 1.0));
+				vec4 a = ramp_cuts[row * 2];
+				vec4 b = ramp_cuts[row * 2 + 1];
+				float t = dot(step(a, vec4(lit)), vec4(1.0)) + dot(step(b, vec4(lit)), vec4(1.0));
+				tone = clamp(t + p.y, p.z, min(p.w, r.x - 1.0));
+			}
 			COLOR = vec4(texelFetch(ramps, ivec2(int(tone), int(p.x)), 0).rgb, 1.0);
 		}
 	} else {

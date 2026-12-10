@@ -179,7 +179,7 @@ func _character(name := "orc_knight") -> LiveCharacter:
 	if not models.has(name):
 		models[name] = load(settings.models[name])
 	var c := LiveCharacter.new()
-	c.setup(settings, models[name])
+	c.setup(settings, models[name], settings.heights[name.get_slice("_", 0)])
 	return c
 
 
