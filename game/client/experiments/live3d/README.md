@@ -18,8 +18,9 @@ animated 3D file, every frame, with the sprites' look: the tileset's camera, the
 ```
 node scripts/art/live3d/house1.mjs        # House 1 and grass into local/ (bought art: never committed)
 python3.11 scripts/art/live3d/export_character.py ...   # the orc as one .glb (the command is in the PR); or copy
-                                          # /mnt/project-files/characters/live3d/orc_knight.glb into local/models/
-# the finished sprite strips for the side by side go in local/sprites/orc.{walk,swing}.SE.png
+                                          # the six .glb files from /mnt/project-files/characters/live3d/ into local/models/
+# the finished sprite strips for the side by side go in local/sprites/<race>.<walk or swing>.SE.png;
+# the goblin mask: copy characters/models/goblin_simple/masks/G_MatUp_mask.png into local/
 scripts/godot.sh --headless --import --path game
 scripts/godot.sh --path game res://client/experiments/live3d/live3d_test.tscn -- --mode=compare
 scripts/godot.sh --path game res://client/experiments/live3d/live3d_test.tscn -- --mode=house --scale=1

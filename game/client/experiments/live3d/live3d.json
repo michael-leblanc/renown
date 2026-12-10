@@ -1,6 +1,5 @@
 {
 	"_note": "Live 3D characters test (2026-12-09): every number here is a setting for the experiment, none final. Camera and sun from scripts/art/style.mjs (node scripts/art/style.mjs --json); ramps copied from style.mjs RAMPS.",
-	"model": "res://client/experiments/live3d/local/models/orc_knight.glb",
 	"viewport": [
 		224,
 		208
@@ -166,9 +165,118 @@
 				0.72,
 				1.3
 			]
+		},
+		"skin": {
+			"tones": [
+				"#9d6c3f",
+				"#a77546",
+				"#ac7a4a",
+				"#b48250",
+				"#c0905c"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"hair": {
+			"tones": [
+				"#2b2013",
+				"#3a2d1f",
+				"#463426",
+				"#544030",
+				"#634b38",
+				"#735943",
+				"#876b53"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"cloth": {
+			"tones": [
+				"#4e4937",
+				"#5c5641",
+				"#6e634d",
+				"#807960",
+				"#8f886d",
+				"#9e977c"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"iron": {
+			"tones": [
+				"#262521",
+				"#35332f",
+				"#3d3d38",
+				"#4d4d46",
+				"#62625b",
+				"#7c7c73"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"skin_teal_deep": {
+			"tones": [
+				"#3a6363",
+				"#4e7676",
+				"#608787",
+				"#709696",
+				"#7ea3a2"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"eye_yellow": {
+			"tones": [
+				"#d9a81e",
+				"#efc22c",
+				"#f8dc4f"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"waistcoat": {
+			"tones": [
+				"#220a0e",
+				"#341016",
+				"#3e131b",
+				"#481720",
+				"#561c27",
+				"#672330",
+				"#742a37",
+				"#843343"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"brass": {
+			"tones": [
+				"#4a3510",
+				"#6b4e18",
+				"#8f6c25",
+				"#b08a35",
+				"#cdab52"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
 		}
 	},
-	"_materials": "material name (before any .001) -> [ramp, tone shift, lowest tone, highest tone]. Zones of the plate as the trial's (characters/plate/quality): cap lighter, alt (belly plate) darker, mail tones 1 to 2, the eye slit tone 0.",
+	"_materials": "material name (before any .001) -> [ramp, tone shift, lowest tone, highest tone]; or {choose: ramps} for one texture holding several (each pixel the ramp nearest its colour); or {ramp, mask, marks} for small things painted into a texture (eyes, fangs). Zones of the plate as the trial's (characters/plate/quality): cap lighter, alt darker, mail tones 1 to 2, the eye slit tone 0.",
 	"materials": {
 		"Orc_Skin": [
 			"skin_orc",
@@ -283,12 +391,142 @@
 			0,
 			0,
 			9
+		],
+		"MI_Superhero_Male": [
+			"skin",
+			0,
+			0,
+			9
+		],
+		"MI_Regular_Male": [
+			"skin",
+			0,
+			0,
+			9
+		],
+		"MI_Eyes": [
+			"hair",
+			0,
+			0,
+			1
+		],
+		"MI_Hair_1": [
+			"hair",
+			0,
+			0,
+			9
+		],
+		"MI_Peasant": {
+			"choose": [
+				"cloth",
+				"hide",
+				"iron"
+			]
+		},
+		"G_MatUp": {
+			"ramp": [
+				"skin_teal_deep",
+				0,
+				0,
+				9
+			],
+			"mask": "res://client/experiments/live3d/local/G_MatUp_mask.png",
+			"marks": {
+				"eyes": [
+					[
+						255,
+						200,
+						0
+					],
+					"eye_yellow"
+				],
+				"bone": [
+					[
+						255,
+						255,
+						255
+					],
+					"bone"
+				]
+			}
+		},
+		"G_MatDown": [
+			"hide",
+			0,
+			0,
+			9
+		],
+		"G_Shirt": [
+			"cloth",
+			0,
+			0,
+			9
+		],
+		"G_Seam": [
+			"cloth",
+			-1,
+			0,
+			9
+		],
+		"G_Cuff": [
+			"cloth",
+			0,
+			0,
+			9
+		],
+		"G_Vest": [
+			"waistcoat",
+			0,
+			0,
+			9
+		],
+		"G_VestEdge": [
+			"waistcoat",
+			-1,
+			0,
+			9
+		],
+		"G_Brass": [
+			"brass",
+			0,
+			0,
+			9
+		],
+		"G_Belt": [
+			"hide",
+			0,
+			0,
+			9
 		]
 	},
-	"sprite_foot": [
-		85,
-		152
-	],
-	"_sprite_foot": "where the feet stand in a frame of the finished sprite strips (characters/plate/quality/rework/human-anim/orc-img.tar), for the side by side",
-	"_ramps": "lit: the light (as the 3D render measures it: 0.73 in full shade, about 1.45 a top in full sun) split evenly over the tones; cuts: where each next tone starts, when given"
+	"_ramps": "lit: the light (as the 3D render measures it: 0.73 in full shade, about 1.45 a top in full sun) split evenly over the tones; cuts: where each next tone starts, when given",
+	"models": {
+		"orc_knight": "res://client/experiments/live3d/local/models/orc_knight.glb",
+		"orc_plain": "res://client/experiments/live3d/local/models/orc_plain.glb",
+		"human_knight": "res://client/experiments/live3d/local/models/human_knight.glb",
+		"human_plain": "res://client/experiments/live3d/local/models/human_plain.glb",
+		"goblin_knight": "res://client/experiments/live3d/local/models/goblin_knight.glb",
+		"goblin_plain": "res://client/experiments/live3d/local/models/goblin_plain.glb"
+	},
+	"_sprites": "the finished sprite strips for the side by side (characters/plate/quality/rework/human-anim): 15 frames across, 10 versions down (row 0 the whole suit, row 9 clothes only); foot: where the feet stand in a frame",
+	"sprites": {
+		"orc": {
+			"foot": [
+				88,
+				154
+			]
+		},
+		"human": {
+			"foot": [
+				107,
+				133
+			]
+		},
+		"goblin": {
+			"foot": [
+				24,
+				64
+			]
+		}
+	}
 }

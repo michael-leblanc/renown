@@ -13,12 +13,15 @@ var pivot := Node3D.new() # turns the model to face its way
 var player: AnimationPlayer = null
 var tile := Vector2.ZERO # where it stands, in tiles (i down to the right, j down to the left)
 
-static var _materials := {} # part id -> ShaderMaterial, shared by every character
+static var _materials := {} # material key -> ShaderMaterial, shared by every character
+static var _parts: Array = [] # [part name, ramp, shift, lowest, highest]: a part's id is its place here
 static var _finish: ShaderMaterial = null
 
 
 func setup(s: Dictionary, model: PackedScene) -> void:
 	settings = s
+	if _parts.is_empty():
+		_parts = parts_of(s)
 	var size := Vector2i(int(s.viewport[0]), int(s.viewport[1]))
 	var ground := Vector2(s.ground_px[0], s.ground_px[1])
 	viewport.size = size
@@ -122,9 +125,33 @@ static func screen_of(t: Vector2, origin: Vector2) -> Vector2:
 	return origin + Vector2((t.x - t.y) * 64.0, (t.x + t.y) * 32.0)
 
 
+## The parts the settings make: a material is one part ([ramp, shift, lowest, highest]), or one part a ramp it chooses
+## from by its texture ({"choose": [ramps]}), or a part and its marks ({"ramp": [...], "mask": file, "marks": {...}}).
+static func parts_of(s: Dictionary) -> Array:
+	var out: Array = []
+	for name in s.materials:
+		var m = s.materials[name]
+		if m is Array:
+			out.append([name] + m)
+		elif m.has("choose"):
+			for r in m.choose:
+				out.append(["%s:%s" % [name, r], r, 0, 0, 9])
+		else:
+			out.append([name] + m.ramp)
+			for mark in m.marks:
+				out.append(["%s:%s" % [name, mark], m.marks[mark][1], 0, 0, 9])
+	return out
+
+
+static func _id(key: String) -> int:
+	for k in _parts.size():
+		if _parts[k][0] == key:
+			return k
+	return -1
+
+
 func _paint(node: Node) -> void:
 	# every surface gets the part shader with its part's id; a part is a material name (PZ_Cap.001 is PZ_Cap)
-	var names: Array = settings.materials.keys()
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		if m.mesh == null:
@@ -132,32 +159,63 @@ func _paint(node: Node) -> void:
 		for i in m.mesh.get_surface_count():
 			var mat := m.mesh.surface_get_material(i)
 			var nm := mat.resource_name.get_slice(".", 0) if mat != null else ""
-			var id := names.find(nm)
-			if id < 0:
+			if not settings.materials.has(nm):
 				push_warning("live3d: no ramp for material '%s' on %s" % [nm, m.name])
-				m.visible = mat != null
-				id = 0
-			m.set_surface_override_material(i, _material(id))
+				m.visible = false
+				continue
+			m.set_surface_override_material(i, _material(nm, mat))
 
 
-static func _material(id: int) -> ShaderMaterial:
-	if not _materials.has(id):
-		var sm := ShaderMaterial.new()
-		sm.shader = load("res://client/experiments/live3d/part_id.gdshader")
-		sm.set_shader_parameter("part_id", float(id))
-		_materials[id] = sm
-	return _materials[id]
+func _material(name: String, source: Material) -> ShaderMaterial:
+	if _materials.has(name):
+		return _materials[name]
+	var spec = settings.materials[name]
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://client/experiments/live3d/part_id.gdshader")
+	sm.set_shader_parameter("part_id", float(maxi(_id(name), 0)))
+	if spec is Dictionary and spec.has("choose"):
+		var tones := PackedVector3Array()
+		tones.resize(32)
+		var ids := PackedFloat32Array([0, 0, 0, 0])
+		for k in spec.choose.size():
+			var ramp: Array = settings.ramps[spec.choose[k]].tones
+			for t in 8:
+				var c := Color(ramp[mini(t, ramp.size() - 1)])
+				tones[k * 8 + t] = Vector3(c.r, c.g, c.b)
+			ids[k] = _id("%s:%s" % [name, spec.choose[k]])
+		sm.set_shader_parameter("choices", spec.choose.size())
+		sm.set_shader_parameter("choice_tones", tones)
+		sm.set_shader_parameter("choice_id", ids)
+		if source is BaseMaterial3D:
+			sm.set_shader_parameter("albedo_tex", (source as BaseMaterial3D).albedo_texture)
+	elif spec is Dictionary and spec.has("mask"):
+		var cols := PackedVector3Array()
+		cols.resize(4)
+		var ids := PackedFloat32Array([0, 0, 0, 0])
+		var k := 0
+		for mark in spec.marks:
+			var rgb: Array = spec.marks[mark][0]
+			cols[k] = Vector3(rgb[0], rgb[1], rgb[2]) / 255.0
+			ids[k] = _id("%s:%s" % [name, mark])
+			k += 1
+		var img := Image.load_from_file(ProjectSettings.globalize_path(spec.mask))
+		sm.set_shader_parameter("marks", k)
+		sm.set_shader_parameter("mark_colour", cols)
+		sm.set_shader_parameter("mark_id", ids)
+		sm.set_shader_parameter("mask_tex", ImageTexture.create_from_image(img))
+	_materials[name] = sm
+	return sm
 
 
 static func _finish_material(s: Dictionary, size: Vector2i, ground: Vector2) -> ShaderMaterial:
 	if _finish != null:
 		return _finish
 	var ramp_names: Array = s.ramps.keys()
-	var img := Image.create(8, 16, false, Image.FORMAT_RGBA8)
+	var img := Image.create(8, 32, false, Image.FORMAT_RGBA8)
 	var ramp_info := PackedVector4Array()
-	ramp_info.resize(16)
+	ramp_info.resize(32)
 	var ramp_cuts := PackedVector4Array()
-	ramp_cuts.resize(32)
+	ramp_cuts.resize(64)
 	ramp_cuts.fill(Vector4(99, 99, 99, 99))
 	for r in ramp_names.size():
 		var ramp: Dictionary = s.ramps[ramp_names[r]]
@@ -178,11 +236,10 @@ static func _finish_material(s: Dictionary, size: Vector2i, ground: Vector2) -> 
 		ramp_cuts[r * 2] = Vector4(c8[0], c8[1], c8[2], c8[3])
 		ramp_cuts[r * 2 + 1] = Vector4(c8[4], c8[5], c8[6], c8[7])
 	var part_info := PackedVector4Array()
-	part_info.resize(32)
-	var names: Array = s.materials.keys()
-	for p in names.size():
-		var m: Array = s.materials[names[p]]
-		part_info[p] = Vector4(ramp_names.find(m[0]), m[1], m[2], m[3])
+	part_info.resize(64)
+	for p in mini(_parts.size(), 64):
+		var m: Array = _parts[p]
+		part_info[p] = Vector4(ramp_names.find(m[1]), m[2], m[3], m[4])
 	_finish = ShaderMaterial.new()
 	_finish.shader = load("res://client/experiments/live3d/finish.gdshader")
 	_finish.set_shader_parameter("ramps", ImageTexture.create_from_image(img))

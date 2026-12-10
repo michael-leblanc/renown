@@ -6,9 +6,9 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform sampler2D ramps : filter_nearest; // one ramp a row, its tones left to right
-uniform vec4 part_info[32]; // per part: ramp row, tone shift, lowest tone, highest tone
-uniform vec4 ramp_info[16]; // per ramp: tones
-uniform vec4 ramp_cuts[32]; // per ramp, two in a row: the light at which each next tone starts (8 at most; unused 99)
+uniform vec4 part_info[64]; // per part: ramp row, tone shift, lowest tone, highest tone
+uniform vec4 ramp_info[32]; // per ramp: tones
+uniform vec4 ramp_cuts[64]; // per ramp, two in a row: the light at which each next tone starts (8 at most; unused 99)
 uniform vec4 outline : source_color = vec4(0.149, 0.145, 0.129, 1.0);
 uniform vec2 foot_uv = vec2(0.5, 0.85);
 uniform vec2 shadow_alpha = vec2(190.0, 120.0); // at the feet, at the tip (of 255)
@@ -28,7 +28,7 @@ vec4 raw(sampler2D tex, vec2 uv) {
 }
 
 bool body(vec4 c) {
-	return c.a > 0.5 && c.r > 0.5 / 32.0;
+	return c.a > 0.5 && c.r > 0.1;
 }
 
 bool nearer(vec4 n, vec4 c) {
@@ -43,8 +43,8 @@ void fragment() {
 				|| nearer(raw(TEXTURE, UV + vec2(0.0, px.y)), c) || nearer(raw(TEXTURE, UV - vec2(0.0, px.y)), c))) {
 			COLOR = outline;
 		} else {
-			int id = int(round(c.r * 32.0)) - 1;
-			vec4 p = part_info[clamp(id, 0, 31)];
+			int id = int(round((c.r - 0.15) * 75.0));
+			vec4 p = part_info[clamp(id, 0, 63)];
 			vec4 r = ramp_info[int(p.x)];
 			float lit = c.g / 0.5 * mix(ground_dark.x, 1.0, clamp((foot_uv.y - UV.y) / px.y / ground_dark.y, 0.0, 1.0));
 			int row = int(p.x);

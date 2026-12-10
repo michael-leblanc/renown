@@ -1,7 +1,8 @@
 extends Node2D
 ## Live 3D characters test (2026-12-09). Run from the repo root (see README.md beside this file):
 ##   scripts/godot.sh --path game res://client/experiments/live3d/live3d_test.tscn -- --mode=compare
-## --mode=compare   the finished sprite (left) and the live 3D orc (right), walking then swinging, facing south-east
+## --mode=compare   human, goblin and orc, in the knight suit and in plain clothes: the finished sprite (left) and the
+##                  live 3D (right) of each, walking then swinging, facing south-east
 ## --mode=house     the live 3D orc walking round House 1: behind it on the far side, in front of it on the near side
 ## --mode=perf      --count=N orcs walking about at once; prints the frames a second over --seconds=S (default 6)
 ## --frames=<dir>   saves every frame as <dir>/NNNN.png (run with --fixed-fps 30 for an even clock) for --length=N frames
@@ -11,7 +12,7 @@ const DIR := "res://client/experiments/live3d/"
 const LOCAL := "res://client/experiments/live3d/local/"
 
 var settings: Dictionary = {}
-var model: PackedScene = null
+var models := {} # name -> PackedScene
 var mode := "compare"
 var frames_dir := ""
 var length := 120
@@ -24,7 +25,8 @@ var house_at := Vector2.ZERO # screen position of tile (0, 0): the house's front
 var _frame := 0
 var _clock := 0.0
 var _fps_frames := 0
-var _strip: Dictionary = {} # the sprite being compared: sprite, frames, clip seconds
+var _pairs: Array = [] # sprite and live side by side: sprite, live, race, row, clip, frames
+var _clip_clock := 0.0
 
 
 func _ready() -> void:
@@ -40,7 +42,6 @@ func _ready() -> void:
 			"seconds": seconds = float(v)
 			"scale": world.scale = Vector2.ONE * float(v)
 	settings = JSON.parse_string(FileAccess.get_file_as_string(DIR + "live3d.json"))
-	model = load(settings.model)
 	RenderingServer.set_default_clear_color(Color("#3f6b35"))
 	add_child(world)
 	match mode:
@@ -55,7 +56,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	for w in walkers:
 		_walk(w, delta)
-	if not _strip.is_empty():
+	if not _pairs.is_empty():
 		_tick_strip()
 	if mode == "perf":
 		_fps_frames += 1
@@ -72,55 +73,66 @@ func _process(delta: float) -> void:
 
 
 func _compare() -> void:
-	get_window().size = Vector2i(600, 300)
-	var ground := _ground(Rect2(-3, -3, 7, 7), Vector2(150, 60))
-	world.add_child(ground)
-	var live := _character()
-	live.position = Vector2(200, 120)
-	world.add_child(live)
-	live.face_deg(45.0)
-	live.play("walk")
-	var strip := Sprite2D.new()
-	strip.centered = false
-	strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	strip.position = Vector2(85, 120)
-	world.add_child(strip)
-	_strip = {"sprite": strip, "live": live, "clip": "walk", "t": 0.0, "loops": 0}
-	_load_strip("walk")
-	for t in [["Sprite (now)", 40.0], ["Live 3D", 170.0]]:
+	# a column a race; in each, the sprite (left) and the live 3D (right); the knight suit above, plain clothes below
+	var races := ["human", "goblin", "orc"]
+	get_window().size = Vector2i(Vector2(560, 330) * world.scale)
+	world.add_child(_ground(Rect2(-6, -6, 16, 16), Vector2(280, -20)))
+	for col in races.size():
+		for row in 2:
+			var race: String = races[col]
+			var base := Vector2(40 + col * 185, 150 + row * 160)
+			var live := _character(race + ("_knight" if row == 0 else "_plain"))
+			live.position = base + Vector2(105, 0)
+			world.add_child(live)
+			live.play("walk")
+			var strip := Sprite2D.new()
+			strip.centered = false
+			strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			strip.position = base + Vector2(40, 0)
+			world.add_child(strip)
+			var pair := {"sprite": strip, "live": live, "race": race, "row": 0 if row == 0 else 9, "clip": "walk", "frames": []}
+			_pairs.append(pair)
+			_load_strip(pair, "walk")
+	for t in [["Sprite now / live 3D", 6.0, 2.0], ["Human", 70.0, 16.0], ["Goblin", 255.0, 16.0], ["Orc", 440.0, 16.0]]:
 		var l := Label.new()
 		l.text = t[0]
-		l.position = Vector2(t[1], 2)
+		l.position = Vector2(t[1], t[2])
 		l.add_theme_font_size_override("font_size", 8)
 		world.add_child(l)
 
 
-func _load_strip(clip: String) -> void:
-	var img := Image.load_from_file(ProjectSettings.globalize_path(LOCAL + "sprites/orc.%s.SE.png" % clip))
-	var fw := img.get_width() / 15
-	var fh := img.get_height() / 10 # 10 versions down; the first is the whole suit
-	var frames: Array = []
-	for k in 15:
-		frames.append(ImageTexture.create_from_image(img.get_region(Rect2i(k * fw, 0, fw, fh))))
-	var foot: Array = settings.sprite_foot
-	_strip.sprite.offset = -Vector2(foot[0], foot[1])
-	_strip.frames = frames
-	var anim: Animation = _strip.live.player.get_animation(clip)
-	_strip.seconds = anim.length
-	_strip.t = 0.0
-	_strip.clip = clip
+func _load_strip(pair: Dictionary, clip: String) -> void:
+	pair.clip = clip
+	pair.frames = []
+	var path := ProjectSettings.globalize_path(LOCAL + "sprites/%s.%s.SE.png" % [pair.race, clip])
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		var fw := img.get_width() / 15
+		var fh := img.get_height() / 10 # 10 versions down: row 0 the whole suit, row 9 clothes only
+		for k in 15:
+			pair.frames.append(ImageTexture.create_from_image(img.get_region(Rect2i(k * fw, pair.row * fh, fw, fh))))
+	var foot: Array = settings.sprites[pair.race].foot
+	pair.sprite.offset = -Vector2(foot[0], foot[1])
+	pair.sprite.visible = not pair.frames.is_empty()
 
 
 func _tick_strip() -> void:
-	var live: LiveCharacter = _strip.live
-	var t: float = live.player.current_animation_position if live.player.is_playing() else _strip.seconds
-	var k := clampi(int(t / _strip.seconds * 15.0), 0, 14)
-	_strip.sprite.texture = _strip.frames[k]
-	if not live.player.is_playing() or (_strip.clip == "walk" and _clock > 2.0 * _strip.seconds and _strip.loops == 0):
-		_strip.loops += 1
-		var next := "swing" if _strip.clip == "walk" else "walk"
-		_load_strip(next)
-		live.play(next)
+	var lead: LiveCharacter = _pairs[0].live
+	var length := lead.player.current_animation_length
+	var done: bool = not lead.player.is_playing() or (_pairs[0].clip == "walk" and _clip_clock > 2.0 * length)
+	_clip_clock += get_process_delta_time()
+	if done:
+		_clip_clock = 0.0
+		var next: String = "swing" if _pairs[0].clip == "walk" else "walk"
+		for pair in _pairs:
+			_load_strip(pair, next)
+			pair.live.play(next)
+	for pair in _pairs:
+		var live: LiveCharacter = pair.live
+		if pair.frames.is_empty() or not live.player.is_playing():
+			continue
+		var k := clampi(int(live.player.current_animation_position / live.player.current_animation_length * 15.0), 0, 14)
+		pair.sprite.texture = pair.frames[k]
 
 
 func _house() -> void:
@@ -163,9 +175,11 @@ func _perf() -> void:
 		live.player.seek(rng.randf() * live.player.current_animation_length)
 
 
-func _character() -> LiveCharacter:
+func _character(name := "orc_knight") -> LiveCharacter:
+	if not models.has(name):
+		models[name] = load(settings.models[name])
 	var c := LiveCharacter.new()
-	c.setup(settings, model)
+	c.setup(settings, models[name])
 	return c
 
 

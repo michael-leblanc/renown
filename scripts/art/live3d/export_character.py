@@ -6,6 +6,8 @@
 #       --model orc_model_1/orc_ours.glb --model plate/pf2body_orc.glb ... \
 #       --hold '{"name": "plain_sword", "file": "quaternius_weapons/FBX/Sword.fbx", "bone": "hand_r", "length": 0.95}' \
 #       --gear-scale 1.15 --sized-by 0.7127866837079203 --grow "" \
+#       [--keep "SuperHero_Male=Head+neck_01+spine_*+clavicle_*+upperarm_*@0.5"]  (that mesh keeps only the points that
+#       follow those bones, as the sprites' --keep: a body under clothes loses what the clothes cover)
 #       --anim "walk=ual1/UAL1_Standard.glb|Walk_Loop" --anim "swing=ual2/UAL2_Standard.glb|Sword_Regular_A+Sword_Regular_A_Rec" \
 #       --out game/client/experiments/live3d/models/orc_knight.glb
 #   Every material keeps its name, so the game can give it its colour ramp (steel, skin_orc, ...).
@@ -89,10 +91,33 @@ def main():
                 bpy.data.objects.remove(o)
     print(f"{len(meshes)} meshes on one skeleton: {', '.join(o.name for o in meshes)}")
 
-    # the head's size (the sprites' --grow; "" for the model's own)
+    # --keep: of that mesh only the points that follow those bones (the points are removed, not masked)
+    from fnmatch import fnmatch
+    for part in args("--keep", many=True):
+        name, rest = part.split("=")
+        pats, _, least = rest.partition("@")
+        pats = [b.strip() for b in pats.split("+")]
+        ob = bpy.data.objects[name.strip()]
+        groups = {g.index for g in ob.vertex_groups if any(fnmatch(g.name, b) for b in pats)}
+        gone = [v.index for v in ob.data.vertices if sum(g.weight for g in v.groups if g.group in groups) < float(least or 0.5)]
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in gone], context="VERTS")
+        bm.to_mesh(ob.data)
+        bm.free()
+        print(f"{name}: kept {len(ob.data.vertices)} points, removed {len(gone)}")
+    for o in [o for o in meshes if o.name in (args("--drop") or "").split(",")]:
+        meshes.remove(o)
+        bpy.data.objects.remove(o)
+
+    # the head's size (the sprites' --grow; "" for the model's own); kept as a key in every clip, so the game sees it
+    grown = {}
     for part in (args("--grow") or "").split(";"):
         if part.strip():
             bone, k = part.split("=")
+            grown[bone.strip()] = float(k)
             arm.pose.bones[bone.strip()].scale = (float(k),) * 3
 
     gear_scale = float(args("--gear-scale", "1"))
@@ -132,7 +157,11 @@ def main():
         pieces = [new[n.strip()] for n in names.split("+")]
         act = pieces[0] if len(pieces) == 1 else chain(pieces, clip)
         for fc in [fc for fc in act.fcurves if fc.data_path.endswith(".scale")]:
-            act.fcurves.remove(fc)                      # a grown head keeps its size; the library never scales a bone
+            act.fcurves.remove(fc)                      # the library never scales a bone; a grown head keeps its size
+        for bone, g in grown.items():
+            for i in range(3):
+                fc = act.fcurves.new(f'pose.bones["{bone}"].scale', index=i, action_group=bone)
+                fc.keyframe_points.insert(act.frame_range[0], g)
         # the skeleton's scale was applied, so a bone's moves (the hips' bob and sway) are scaled as the figure was
         for fc in act.fcurves:
             if fc.data_path.endswith(".location"):
