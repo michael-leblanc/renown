@@ -81,6 +81,17 @@ func setup(s: Dictionary, model: PackedScene) -> void:
 	plane.material_override = catcher
 	viewport.add_child(plane)
 
+	var lines := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	lines.mesh = quad
+	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lines.extra_cull_margin = 1000.0
+	var lm := ShaderMaterial.new()
+	lm.shader = load("res://client/experiments/live3d/depth_lines.gdshader")
+	lm.set_shader_parameter("line_depth", s.get("line_depth", 0.04))
+	lines.material_override = lm
+	viewport.add_child(lines)
+
 	viewport.add_child(pivot)
 	var body := model.instantiate()
 	pivot.add_child(body)
@@ -163,16 +174,26 @@ func _paint(node: Node) -> void:
 				push_warning("live3d: no ramp for material '%s' on %s" % [nm, m.name])
 				m.visible = false
 				continue
-			m.set_surface_override_material(i, _material(nm, mat))
+			m.set_surface_override_material(i, _material(nm, mat, _piece(m.name)))
 
 
-func _material(name: String, source: Material) -> ShaderMaterial:
-	if _materials.has(name):
-		return _materials[name]
+## A mesh's piece (settings.pieces: the first word its name starts with); 0, the body, when none does.
+func _piece(mesh: String) -> int:
+	for p in settings.pieces:
+		if mesh.begins_with(p):
+			return int(settings.pieces[p])
+	return 0
+
+
+func _material(name: String, source: Material, piece: int) -> ShaderMaterial:
+	var key := "%s#%d" % [name, piece]
+	if _materials.has(key):
+		return _materials[key]
 	var spec = settings.materials[name]
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://client/experiments/live3d/part_id.gdshader")
 	sm.set_shader_parameter("part_id", float(maxi(_id(name), 0)))
+	sm.set_shader_parameter("piece", float(piece))
 	if spec is Dictionary and spec.has("choose"):
 		var tones := PackedVector3Array()
 		tones.resize(32)
@@ -203,7 +224,7 @@ func _material(name: String, source: Material) -> ShaderMaterial:
 		sm.set_shader_parameter("mark_colour", cols)
 		sm.set_shader_parameter("mark_id", ids)
 		sm.set_shader_parameter("mask_tex", ImageTexture.create_from_image(img))
-	_materials[name] = sm
+	_materials[key] = sm
 	return sm
 
 

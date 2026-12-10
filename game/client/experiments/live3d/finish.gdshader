@@ -15,7 +15,7 @@ uniform vec2 shadow_alpha = vec2(190.0, 120.0); // at the feet, at the tip (of 2
 uniform float shadow_tip_px = 30.0;
 uniform vec2 ground_dark = vec2(0.85, 110.0); // light times this at the feet, rising to 1 at this many pixels up
 uniform float shadow_below = 1.1; // ground lit less than this (blue / 0.5) is in the shadow
-uniform float line_depth = 0.012; // a neighbour nearer by this much (of depth_far - depth_near) draws a line here; 0 for none
+uniform bool piece_lines = true; // the B line: where another piece lies before this one, this pixel takes the outline colour
 
 uniform bool srgb = false; // true if the 3D render arrives sRGB-encoded (it comes linear, 8 bits a channel, in Compatibility)
 
@@ -31,15 +31,28 @@ bool body(vec4 c) {
 	return c.a > 0.5 && c.r > 0.1;
 }
 
+float piece_of(vec4 c) {
+	return floor((c.b - 0.15) / 0.1 + 0.05);
+}
+
+float depth_of(vec4 c) {
+	return (c.b - 0.15) - piece_of(c) * 0.1;
+}
+
+// is the neighbour n another piece lying before c? Nearer by depth; at the same depth, the piece further out
 bool nearer(vec4 n, vec4 c) {
-	return body(n) && n.b < c.b - line_depth;
+	if (!body(n) || piece_of(n) == piece_of(c)) {
+		return false;
+	}
+	float d = depth_of(n) - depth_of(c);
+	return d < -0.006 || (abs(d) <= 0.006 && piece_of(n) > piece_of(c));
 }
 
 void fragment() {
 	vec4 c = raw(TEXTURE, UV);
 	vec2 px = TEXTURE_PIXEL_SIZE;
 	if (body(c)) {
-		if (line_depth > 0.0 && (nearer(raw(TEXTURE, UV + vec2(px.x, 0.0)), c) || nearer(raw(TEXTURE, UV - vec2(px.x, 0.0)), c)
+		if (c.r > 0.995 || piece_lines && (nearer(raw(TEXTURE, UV + vec2(px.x, 0.0)), c) || nearer(raw(TEXTURE, UV - vec2(px.x, 0.0)), c)
 				|| nearer(raw(TEXTURE, UV + vec2(0.0, px.y)), c) || nearer(raw(TEXTURE, UV - vec2(0.0, px.y)), c))) {
 			COLOR = outline;
 		} else {

@@ -50,13 +50,13 @@
 				1.05
 			],
 			"cuts": [
-				0.66,
-				0.746,
-				0.787,
-				1.022,
-				1.249
+				0.68,
+				0.77,
+				0.86,
+				1.06,
+				1.28
 			],
-			"_cuts": "matched to the finished sprite's share of each steel tone over the walk (9, 33, 17, 20, 12, 11 %)"
+			"_cuts": "darker than the sprite-matched cuts of 2026-12-09 (0.66, 0.746, 0.787, 1.022, 1.249): Michael found the 3D armour pale and loose"
 		},
 		"skin_orc": {
 			"tones": [
@@ -345,7 +345,7 @@
 			0
 		],
 		"PZ_Belt": [
-			"hide",
+			"dark_iron",
 			0,
 			0,
 			9
@@ -528,5 +528,25 @@
 				64
 			]
 		}
-	}
+	},
+	"_pieces": "mesh name (start) -> piece: 0 the body, higher further out. Where two pieces meet, the one behind gets a line in the outline colour (the sprites' B line); the depth decides, and at the same depth the piece further out is in front",
+	"pieces": {
+		"ArmTop": 1,
+		"ArmLegs": 1,
+		"Male_Peasant": 1,
+		"Goblin_Shirt": 1,
+		"Goblin_Waistcoat": 2,
+		"Goblin_Buttons": 2,
+		"Goblin_Belt": 2,
+		"Hair": 2,
+		"PF2Legs": 2,
+		"PF2Feet": 3,
+		"PF2Body": 4,
+		"PF2Hands": 5,
+		"PF2Helm": 6,
+		"KHelm": 6,
+		"Held": 7
+	},
+	"line_depth": 0.014,
+	"_line_depth": "tiles: a pixel of the figure whose neighbour is nearer by more than this gets a line in the outline colour (where plates and limbs overlap)"
 }

@@ -20,6 +20,7 @@ uniform vec3 mark_colour[4];
 uniform float mark_id[4];
 uniform float depth_near = 2.5;
 uniform float depth_far = 5.5;
+uniform float piece = 0.0; // which worn piece (0 the body, higher further out: legs, boots, chest, gauntlets, helm, the held thing)
 
 void fragment() {
 	ALBEDO = vec3(0.0, 0.5, 0.0);
@@ -45,7 +46,7 @@ void fragment() {
 			}
 		}
 	}
-	EMISSION = vec3(0.15 + id / 75.0, 0.0, clamp((-VERTEX.z - depth_near) / (depth_far - depth_near), 0.0, 1.0));
+	EMISSION = vec3(0.15 + id / 75.0, 0.0, 0.15 + piece * 0.1 + 0.09 * clamp((-VERTEX.z - depth_near) / (depth_far - depth_near), 0.0, 1.0));
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
