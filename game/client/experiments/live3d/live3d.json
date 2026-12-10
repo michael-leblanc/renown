@@ -1,0 +1,294 @@
+{
+	"_note": "Live 3D characters test (2026-12-09): every number here is a setting for the experiment, none final. Camera and sun from scripts/art/style.mjs (node scripts/art/style.mjs --json); ramps copied from style.mjs RAMPS.",
+	"model": "res://client/experiments/live3d/local/models/orc_knight.glb",
+	"viewport": [
+		224,
+		208
+	],
+	"ground_px": [
+		112,
+		176
+	],
+	"pixels_per_unit": 90.5097,
+	"camera_from_target": [
+		0.612372,
+		0.5,
+		0.612372
+	],
+	"sun_to": [
+		0.0,
+		0.9659258262890683,
+		-0.25881904510252074
+	],
+	"sun_light": 0.5073,
+	"_sun_light": "(1 - world) / sin 75: a flat top is lit 1.0 in all (world 0.51 + sun 0.49), as blender_style.py's official sun",
+	"fill_to": [
+		1.0,
+		0.0,
+		0.0
+	],
+	"fill_light": 0.2,
+	"world_light": 0.51,
+	"shadow_alpha": [
+		190,
+		120
+	],
+	"shadow_tip_px": 30,
+	"outline": "#262521",
+	"walk_px_per_second": 120,
+	"ramps": {
+		"steel": {
+			"tones": [
+				"#353e49",
+				"#4c5865",
+				"#667381",
+				"#8592a0",
+				"#a7b3bf",
+				"#cdd7e0"
+			],
+			"lit": [
+				0.45,
+				1.05
+			],
+			"cuts": [
+				0.66,
+				0.746,
+				0.787,
+				1.022,
+				1.249
+			],
+			"_cuts": "matched to the finished sprite's share of each steel tone over the walk (9, 33, 17, 20, 12, 11 %)"
+		},
+		"skin_orc": {
+			"tones": [
+				"#3a4434",
+				"#4b5744",
+				"#5d6a54",
+				"#707d66",
+				"#86927a"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"eye_red": {
+			"tones": [
+				"#c42a1c",
+				"#ec3f28",
+				"#ff6a4a"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"bone": {
+			"tones": [
+				"#a29e90",
+				"#b0ad9f",
+				"#c1b8a6"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"rock": {
+			"tones": [
+				"#3a3a35",
+				"#45453f",
+				"#57574f",
+				"#6d6d65",
+				"#7c7c73",
+				"#84847c",
+				"#93938c"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"hide": {
+			"tones": [
+				"#201105",
+				"#321c0b",
+				"#38220c",
+				"#412711",
+				"#4d2f16",
+				"#5f3c1d",
+				"#67451e",
+				"#765125"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"dark_iron": {
+			"tones": [
+				"#181a20",
+				"#22242a",
+				"#2b2e34",
+				"#383a41",
+				"#45474e",
+				"#585b62"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"wood": {
+			"tones": [
+				"#2b190a",
+				"#39220f",
+				"#422912",
+				"#4c3015",
+				"#5c3d1c",
+				"#6e4c26"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		},
+		"straw": {
+			"tones": [
+				"#4c3c00",
+				"#5c4808",
+				"#6c5414",
+				"#786018",
+				"#86701f",
+				"#94802a"
+			],
+			"lit": [
+				0.72,
+				1.3
+			]
+		}
+	},
+	"_materials": "material name (before any .001) -> [ramp, tone shift, lowest tone, highest tone]. Zones of the plate as the trial's (characters/plate/quality): cap lighter, alt (belly plate) darker, mail tones 1 to 2, the eye slit tone 0.",
+	"materials": {
+		"Orc_Skin": [
+			"skin_orc",
+			0,
+			0,
+			9
+		],
+		"Orc_Eyes": [
+			"eye_red",
+			0,
+			0,
+			9
+		],
+		"Orc_Bone": [
+			"bone",
+			0,
+			0,
+			9
+		],
+		"Orc_Nails": [
+			"rock",
+			0,
+			0,
+			9
+		],
+		"Orc_Shorts": [
+			"hide",
+			0,
+			0,
+			9
+		],
+		"PZ_Plate": [
+			"steel",
+			0,
+			0,
+			9
+		],
+		"PZ_Cap": [
+			"steel",
+			1,
+			0,
+			9
+		],
+		"PZ_Alt": [
+			"steel",
+			-1,
+			0,
+			9
+		],
+		"PZ_Trim": [
+			"steel",
+			0,
+			0,
+			9
+		],
+		"PZ_Mail": [
+			"steel",
+			0,
+			1,
+			2
+		],
+		"PZ_Slit": [
+			"steel",
+			0,
+			0,
+			0
+		],
+		"PZ_Belt": [
+			"hide",
+			0,
+			0,
+			9
+		],
+		"PZ_Arming": [
+			"dark_iron",
+			0,
+			0,
+			9
+		],
+		"Steel": [
+			"steel",
+			0,
+			0,
+			9
+		],
+		"LightSteel": [
+			"steel",
+			1,
+			0,
+			9
+		],
+		"DarkSteel": [
+			"steel",
+			-1,
+			0,
+			9
+		],
+		"LightWood": [
+			"wood",
+			1,
+			0,
+			9
+		],
+		"DarkWood": [
+			"wood",
+			0,
+			0,
+			9
+		],
+		"Gold": [
+			"straw",
+			0,
+			0,
+			9
+		]
+	},
+	"sprite_foot": [
+		85,
+		152
+	],
+	"_sprite_foot": "where the feet stand in a frame of the finished sprite strips (characters/plate/quality/rework/human-anim/orc-img.tar), for the side by side",
+	"_ramps": "lit: the light (as the 3D render measures it: 0.73 in full shade, about 1.45 a top in full sun) split evenly over the tones; cuts: where each next tone starts, when given"
+}

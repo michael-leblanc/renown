@@ -32,3 +32,6 @@ game/shots/
 game/.godot/
 
 docs/plan/shots/
+
+# Live 3D characters test: bought art and model files made locally, never committed
+game/client/experiments/live3d/local/
